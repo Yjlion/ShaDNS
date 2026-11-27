@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4
+      - name: Unit tests
+        run: lua5.4 tests/run.lua
+
+  smoke:
+    # Boot ShaDNS in the prebuilt Mako Server and exercise the DoH endpoint.
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start ShaDNS (dev config)
+        run: |
+          scripts/dev.sh > mako.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:9357/api/v1/health && break; sleep 1; done
+      - name: DoH query
+        run: |
+          Q=AAABAAABAAAAAAAAB2V4YW1wbGUDY29tAAABAAE
+          code=$(curl -s -o r.bin -w '%{http_code}' -H 'accept: application/dns-message' "http://localhost:9357/dns-query?dns=$Q")
+          test "$code" = 200
+          test "$(stat -c %s r.bin)" -gt 12
+      - name: Server log
+        if: always()
+        run: cat mako.log

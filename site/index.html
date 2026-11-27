@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ShaDNS: self-hosted filtering DNS-over-HTTPS</title><meta name="description" content="Self-hosted DNS-over-HTTPS server with content filtering and a management portal."><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><a class="brand" href="index.html"><img src="favicon.svg" width="26" height="26" alt=""> ShaDNS</a><nav><a href="index.html#features">Features</a><a href="install.html">Install</a><a href="docs/">Docs</a><a href="{{REPO_URL}}/releases">Releases</a><a href="{{REPO_URL}}">GitHub</a></nav></header>
+<main>
+<section class="hero">
+  <span class="pill">v{{VERSION}} · self-hosted</span>
+  <h1>Your own filtering DNS&#8209;over&#8209;HTTPS service</h1>
+  <p>ShaDNS is a self-hosted DoH server with a NextDNS-style portal. Organizations, users and per-device profiles block malware, phishing, ads, adult content and more, on hardware you control.</p>
+  <a class="btn" href="install.html">Install</a><a class="btn ghost" href="docs/">Read the docs</a>
+</section>
+<section id="features" class="grid">
+  <div class="card"><h3>RFC 8484 DoH</h3><p>GET and POST <code>application/dns-message</code>, a JSON API, response caching, EDNS and Extended DNS Errors on blocked answers.</p></div>
+  <div class="card"><h3>17 filter categories</h3><p>The IPFire DBL lists (malware, phishing, porn, gambling, ads and more) are fetched incrementally and matched against every subdomain.</p></div>
+  <div class="card"><h3>Profiles &amp; policies</h3><p>Per-profile categories, allow and deny lists, safe search, block modes, CNAME-cloaking protection, logging level and retention.</p></div>
+  <div class="card"><h3>Open or private</h3><p>Each domain is either open, so anyone can use a default policy, or restricted, so a profile ID is required in the path (<code>/dns-query/&lt;id&gt;</code>) or subdomain.</p></div>
+  <div class="card"><h3>Multi-tenant portal</h3><p>Organizations, roles (owner, admin, member, viewer), invitations, API tokens, analytics, query logs and weekly email reports.</p></div>
+  <div class="card"><h3>Automatic TLS</h3><p>Let's Encrypt certificates for multiple domains through ACME, uploaded wildcard certificates, and SNI.</p></div>
+  <div class="card"><h3>SQLite or a cluster</h3><p>A single server uses SQLite with no setup. HA deployments use MySQL or MariaDB with leader-elected background jobs.</p></div>
+  <div class="card"><h3>Email providers</h3><p>SMTP, Amazon SES, SendGrid, Mailgun and Postmark, for password resets, invitations, reports and certificate alerts.</p></div>
+  <div class="card"><h3>AI categorization</h3><p>Optionally classify frequently queried, uncategorized domains with Claude or a local LLM. Results go to a review queue before they take effect.</p></div>
+</section>
+<h2>Quick install (Debian / Ubuntu)</h2>
+<pre><code>curl -fsSL {{PAGES_URL}}/apt/shadns.gpg | sudo tee /usr/share/keyrings/shadns.gpg &gt;/dev/null
+echo "deb [signed-by=/usr/share/keyrings/shadns.gpg] {{PAGES_URL}}/apt stable main" | sudo tee /etc/apt/sources.list.d/shadns.list
+sudo apt update &amp;&amp; sudo apt install shadns
+sudo systemctl enable --now shadns</code></pre>
+<p>Then open <code>http://&lt;server&gt;/</code>. The first account you create becomes the platform administrator. See <a href="install.html">all install options</a>.</p>
+</main>
+<footer><span>ShaDNS {{VERSION}}</span><span>Category data: <a href="https://www.ipfire.org/dbl">IPFire DBL</a> (CC BY-SA 4.0) · Built on <a href="https://makoserver.net">Mako Server</a></span></footer></body></html>

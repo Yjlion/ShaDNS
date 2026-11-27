@@ -1,0 +1,97 @@
+name: Release
+
+# Push a tag like v0.2.0 to build tarballs + packages and publish a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build (without v), for a dry run (no release is published)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  NFPM_VERSION: "2.41.1"
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4 && lua5.4 tests/run.lua
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Mako is compiled from the Barracuda App Server sources (GPLv2) on a
+          # native runner; the exact source commits are recorded in the package.
+          - { arch: amd64, runner: ubuntu-24.04,     mako: build }
+          - { arch: arm64, runner: ubuntu-24.04-arm, mako: build }
+          # 32-bit ARM (Raspberry Pi OS / armhf): prebuilt Mako download.
+          - { arch: armhf, runner: ubuntu-24.04,     mako: download }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "return \"$V\"" > www/.lua/shadns/version.lua
+      - name: Build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git gcc make unzip zip curl ca-certificates
+          case "$(uname -m)" in x86_64) A=x86_64 ;; aarch64) A=arm64 ;; esac
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_${A}.tar.gz" | sudo tar -xz -C /usr/local/bin nfpm
+      - name: Build Mako + ShaDNS packages
+        env:
+          MAKO_MODE: ${{ matrix.mako }}
+          # Enabled formats. Placeholders, uncomment to enable:
+          #   rpm        -> FORMATS: "tar deb rpm"
+          #   apk        -> needs a musl Mako build (see packaging/alpine/README.md)
+          #   archlinux  -> FORMATS: "tar deb archlinux"
+          FORMATS: "tar deb"
+        run: scripts/build-dist.sh ${{ matrix.arch }} ${{ steps.v.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+      - name: Checksums (+ signature when a key is configured)
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            gpg --batch --yes --armor --detach-sign --output SHA256SUMS.asc SHA256SUMS
+          fi
+          ls -l
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "ShaDNS $GITHUB_REF_NAME" \
+            --notes "See the [install guide](https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/install.html). Packages for Debian/Ubuntu are also available from the APT repository." \
+            --verify-tag

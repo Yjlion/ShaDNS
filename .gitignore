@@ -1,0 +1,7 @@
+/dev/data/
+/.mako/
+/build/
+/dist/
+/public/
+*.sqlite.db*
+.DS_Store

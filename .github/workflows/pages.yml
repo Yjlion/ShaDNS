@@ -1,0 +1,75 @@
+name: Pages
+
+# Builds the project website (site/) plus package repositories and deploys
+# them to GitHub Pages. The APT repo is rebuilt statelessly from every
+# published GitHub Release, so no repo state is kept in git.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/**", "scripts/build-site.sh", "scripts/build-apt-repo.sh", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils gnupg pandoc
+      - name: Website
+        run: scripts/build-site.sh public
+      - name: Download released packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p pkgs
+          for tag in $(gh release list --limit 50 --json tagName,isDraft,isPrerelease -q '.[] | select(.isDraft|not) | .tagName'); do
+            gh release download "$tag" --dir pkgs --pattern '*.deb' --skip-existing || true
+            # gh release download "$tag" --dir pkgs --pattern '*.rpm' --skip-existing || true          # RPM placeholder
+            # gh release download "$tag" --dir pkgs --pattern '*.apk' --skip-existing || true          # Alpine placeholder
+            # gh release download "$tag" --dir pkgs --pattern '*.pkg.tar.zst' --skip-existing || true  # Arch placeholder
+          done
+          ls -l pkgs || true
+      - name: APT repository
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: scripts/build-apt-repo.sh pkgs public/apt
+      # --- Placeholders for other package repositories -----------------------
+      # - name: RPM repository
+      #   run: |
+      #     sudo apt-get install -y -qq createrepo-c
+      #     mkdir -p public/rpm && cp pkgs/*.rpm public/rpm/ && createrepo_c public/rpm
+      # - name: Arch repository
+      #   run: |
+      #     mkdir -p public/arch/x86_64 && cp pkgs/*x86_64.pkg.tar.zst public/arch/x86_64/
+      #     docker run --rm -v "$PWD/public/arch/x86_64:/r" archlinux:latest sh -c 'cd /r && repo-add shadns.db.tar.gz *.pkg.tar.zst'
+      # - name: Alpine repository
+      #   run: |
+      #     mkdir -p public/alpine/x86_64 && cp pkgs/*.apk public/alpine/x86_64/
+      #     docker run --rm -v "$PWD/public/alpine/x86_64:/r" alpine:latest sh -c 'cd /r && apk index -o APKINDEX.tar.gz *.apk'
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

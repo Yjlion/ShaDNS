@@ -1,0 +1,127 @@
+-- ShaDNS bootstrap (runs once when Mako loads the app).
+-- Environment provides: app (this table), dir (resource reader), io (app I/O)
+
+-- Module loader for this app's .lua directory (supports pkg/init.lua)
+do
+   local appio = io
+   table.insert(package.searchers, 2, function(name)
+      local p = name:gsub("%.", "/")
+      for _, l in ipairs { ".lua/" .. p .. ".lua", ".lua/" .. p .. "/init.lua" } do
+         if appio:stat(l) then
+            local f, err = appio:loadfile(l)
+            if not f then error(err) end
+            return f, l
+         end
+      end
+      return nil
+   end)
+end
+
+local config = require "shadns.config"
+config.load()
+require("shadns.net").configure(config)
+
+do -- data directory (SQLite DB, list cache, ACME state)
+   local home = ba.openio("home"):realpath("")
+   config.datadir = (config.datadir or (home .. "/data")):gsub("[/\\]$", "")
+   ba.openio("disk"):mkdir(config.datadir)
+end
+
+local db = require "shadns.db"
+db.open(setmetatable({ datadir = config.datadir }, { __index = config.db }))
+local applied = require("shadns.db.migrate").run(function(m) tracep(false, 5, "ShaDNS: " .. m) end)
+
+local settings = require "shadns.settings"
+local profiles = require "shadns.profiles"
+local resolver = require "shadns.resolver"
+local lists = require "shadns.filter.lists"
+local jobs = require "shadns.jobs"
+local querylog = require "shadns.querylog"
+local observe = require "shadns.ai.observe"
+local seed = require "shadns.seed"
+
+seed.run(applied > 0)
+profiles.reload()
+observe.reload_settings()
+resolver.configure {
+   cache_size = config.cache_size,
+   upstream = config.upstream,
+   observer = observe.record,
+}
+lists.init()
+
+-- Rebuild compiled state whenever settings change (locally or on another node)
+settings.subscribe(function()
+   profiles.reload()
+   observe.reload_settings()
+end)
+
+-- Mount the DoH endpoint
+local doh = require "shadns.doh"
+-- An unnamed directory sees every request, so /dns-query works without a
+-- trailing-slash redirect (DoH clients don't follow redirects on POST).
+local dohdir = ba.create.dir(nil, 100)
+dohdir:setfunc(function(_ENV, rel)
+   if rel == "dns-query" then return doh.handler(_ENV, "") end
+   local sub = rel:match("^dns%-query/(.*)$")
+   if sub then return doh.handler(_ENV, sub) end
+   local api = rel:match("^api/v1/(.*)$")
+   if api then return require("shadns.api").handler(_ENV, api) end
+   return false
+end)
+dir:insert(dohdir, true)
+
+-- Static assets get long-lived caching
+dir:header { ["X-Content-Type-Options"] = "nosniff", ["Referrer-Policy"] = "same-origin" }
+
+-- Background jobs ---------------------------------------------------------
+local mail = require "shadns.mail"
+local reports = require "shadns.reports"
+local ai = require "shadns.ai"
+local certs = require "shadns.certs"
+local auth = require "shadns.auth"
+
+jobs.add { name = "config_poll", every = 30, run = settings.poll }
+jobs.add { name = "querylog_flush", every = config.log_flush_seconds or 5, run = function()
+   querylog.flush()
+   observe.flush()
+end }
+local index_sig
+jobs.add { name = "filter_index", every = 3600, delay = 1, slow = true, run = function()
+   -- Per-node: fetch (conditional GET) and rebuild the local index when the
+   -- lists, the set of categories in use, or the custom entries changed.
+   local changed = lists.refresh(false)
+   local sig = table.concat(lists.wanted(), ",") .. "|" ..
+      tostring(db.scalar("SELECT COUNT(*) AS n FROM custom_categories")) .. "|" ..
+      tostring(settings.get("custom_categories_version", 0))
+   if changed or sig ~= index_sig then
+      index_sig = sig
+      lists.rebuild()
+   end
+end }
+jobs.add { name = "mail_outbox", every = 15, singleton = true, run = mail.process_outbox }
+jobs.add { name = "retention", every = 3600, singleton = true, run = function()
+   querylog.purge()
+   auth.purge_expired()
+end }
+jobs.add { name = "reports", every = 3600, singleton = true, slow = true, run = reports.run_due }
+jobs.add { name = "ai_categorize", every = 3600, delay = 120, singleton = true, slow = true, run = ai.run_job }
+jobs.add { name = "certs_sync", every = 300, delay = 5, run = certs.sync }
+jobs.start()
+
+-- Re-evaluate the filter index whenever configuration changes
+settings.subscribe(function() jobs.run_now("filter_index") end)
+require("shadns.ai").load_psl()
+
+certs.start()
+
+app.shadns = { config = config, db = db, version = require "shadns.version" }
+
+function onunload()
+   jobs.stop()
+   pcall(querylog.flush)
+   certs.stop()
+   db.close()
+end
+
+tracep(false, 5, "ShaDNS " .. require("shadns.version") .. " started on node " .. config.node)

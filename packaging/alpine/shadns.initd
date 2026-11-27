@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+# PLACEHOLDER OpenRC service for Alpine Linux (apk packaging is disabled for now).
+name="ShaDNS"
+description="ShaDNS DNS-over-HTTPS server"
+command="/usr/lib/shadns/mako"
+command_args="-c /etc/shadns/mako.conf"
+command_user="shadns:shadns"
+command_background=true
+pidfile="/run/shadns.pid"
+directory="/var/lib/shadns"
+depend() { need net; }

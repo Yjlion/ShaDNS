@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = "purge" ]; then
+   rm -rf /var/lib/shadns /etc/shadns
+   userdel shadns >/dev/null 2>&1 || true
+fi
+command -v systemctl >/dev/null 2>&1 && systemctl daemon-reload >/dev/null 2>&1 || true
+exit 0

@@ -1,0 +1,57 @@
+# nfpm config — https://nfpm.goreleaser.com
+# Driven by scripts/build-dist.sh (env: VERSION, ARCH, STAGE).
+name: shadns
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+section: net
+priority: optional
+maintainer: ShaDNS maintainers <noreply@users.noreply.github.com>
+description: |
+  Self-hosted DNS-over-HTTPS server with content filtering and a
+  multi-tenant management portal (organizations, users, profiles),
+  built on the Mako Server.
+vendor: ShaDNS
+homepage: https://github.com/Yjlion/ShaDNS
+license: LicenseRef-ShaDNS-TBD AND GPL-2.0-only
+
+contents:
+  - src: ${STAGE}/usr/lib/shadns/
+    dst: /usr/lib/shadns/
+    type: tree
+  - src: ${STAGE}/etc/shadns/mako.conf
+    dst: /etc/shadns/mako.conf
+    type: config|noreplace
+    file_info: { mode: 0640, owner: root, group: shadns }
+  - src: ${STAGE}/usr/lib/systemd/system/shadns.service
+    dst: /usr/lib/systemd/system/shadns.service
+  - src: ${STAGE}/usr/share/doc/shadns/
+    dst: /usr/share/doc/shadns/
+    type: tree
+  - dst: /var/lib/shadns
+    type: dir
+    file_info: { mode: 0750 }
+
+scripts:
+  preinstall: packaging/preinst
+  postinstall: packaging/postinst
+  preremove: packaging/preremove
+  postremove: packaging/postremove
+
+overrides:
+  deb:
+    depends: [ ca-certificates ]
+    recommends: [ systemd ]
+  rpm:
+    depends: [ ca-certificates ]
+  apk:
+    depends: [ ca-certificates ]
+    scripts:
+      postinstall: packaging/alpine/postinst
+  archlinux:
+    depends: [ ca-certificates ]
+
+deb:
+  fields:
+    Bugs: https://github.com/Yjlion/ShaDNS/issues

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Alpine (OpenRC) post-install — PLACEHOLDER, apk builds are disabled for now.
+mkdir -p /var/lib/shadns && chown -R shadns:shadns /var/lib/shadns 2>/dev/null || true
+echo "ShaDNS installed. Enable with: rc-update add shadns default && rc-service shadns start"
+exit 0

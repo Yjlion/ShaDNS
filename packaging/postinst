@@ -1,0 +1,24 @@
+#!/bin/sh
+# Shared by packages and install.sh. Idempotent.
+set -e
+CONF=/etc/shadns/mako.conf
+mkdir -p /var/lib/shadns
+if getent passwd shadns >/dev/null 2>&1; then
+   chown -R shadns:shadns /var/lib/shadns
+   chmod 0750 /var/lib/shadns
+   [ -f "$CONF" ] && chgrp shadns "$CONF" && chmod 0640 "$CONF"
+fi
+# Generate a secret_key on first install
+if [ -f "$CONF" ] && grep -q 'secret_key = ""' "$CONF"; then
+   KEY=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+   sed -i "s/secret_key = \"\"/secret_key = \"$KEY\"/" "$CONF"
+fi
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+   systemctl daemon-reload || true
+   if systemctl is-active --quiet shadns; then
+      systemctl restart shadns || true
+   else
+      echo "ShaDNS installed. Edit $CONF, then: systemctl enable --now shadns"
+   fi
+fi
+exit 0

@@ -1,0 +1,27 @@
+# PLACEHOLDER — Arch Linux packaging is not enabled yet.
+# The release workflow can also emit an Arch package via nfpm
+# (packager "archlinux"); this PKGBUILD is for building from source / AUR.
+#
+# pkgname=shadns
+# pkgver=0.1.0
+# pkgrel=1
+# pkgdesc="Self-hosted DNS-over-HTTPS server with content filtering and management portal"
+# arch=('x86_64' 'aarch64')
+# url="https://github.com/Yjlion/ShaDNS"
+# license=('custom' 'GPL2')
+# depends=('ca-certificates')
+# makedepends=('git' 'gcc' 'make' 'zip' 'unzip' 'curl')
+# backup=('etc/shadns/mako.conf')
+# install=shadns.install
+# source=("$pkgname-$pkgver.tar.gz::https://github.com/Yjlion/ShaDNS/archive/v$pkgver.tar.gz")
+# sha256sums=('SKIP')
+#
+# build() {
+#   cd "ShaDNS-$pkgver"
+#   FORMATS=tar MAKO_MODE=build scripts/build-dist.sh "$([ "$CARCH" = aarch64 ] && echo arm64 || echo amd64)" "$pkgver"
+# }
+#
+# package() {
+#   cd "ShaDNS-$pkgver/build/stage-"*
+#   cp -a usr etc "$pkgdir/"
+# }

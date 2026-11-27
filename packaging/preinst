@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if ! getent group shadns >/dev/null 2>&1; then
+   groupadd --system shadns 2>/dev/null || addgroup -S shadns 2>/dev/null || true
+fi
+if ! getent passwd shadns >/dev/null 2>&1; then
+   useradd --system --gid shadns --home-dir /var/lib/shadns --no-create-home --shell /usr/sbin/nologin shadns 2>/dev/null \
+     || adduser -S -G shadns -h /var/lib/shadns -s /sbin/nologin shadns 2>/dev/null || true
+fi
+exit 0

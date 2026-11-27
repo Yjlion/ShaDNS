@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Install · ShaDNS</title><meta name="description" content="Self-hosted DNS-over-HTTPS server with content filtering and a management portal."><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><a class="brand" href="index.html"><img src="favicon.svg" width="26" height="26" alt=""> ShaDNS</a><nav><a href="index.html#features">Features</a><a href="install.html">Install</a><a href="docs/">Docs</a><a href="{{REPO_URL}}/releases">Releases</a><a href="{{REPO_URL}}">GitHub</a></nav></header>
+<main><div class="doc">
+<h1>Install ShaDNS</h1>
+<div class="tabs"><a href="#apt">Debian / Ubuntu (APT)</a><a href="#deb">.deb file</a><a href="#tarball">Tarball (any Linux)</a><a href="#source">From source</a><a href="#other">Other distributions</a></div>
+<h2 id="apt">Debian / Ubuntu: APT repository</h2>
+<p>Packages for <code>amd64</code>, <code>arm64</code> and <code>armhf</code> (Raspberry Pi) are published here with every release.</p>
+<pre><code>curl -fsSL {{PAGES_URL}}/apt/shadns.gpg | sudo tee /usr/share/keyrings/shadns.gpg &gt;/dev/null
+echo "deb [signed-by=/usr/share/keyrings/shadns.gpg] {{PAGES_URL}}/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/shadns.list
+sudo apt update
+sudo apt install shadns</code></pre>
+<h2 id="deb">Single .deb</h2>
+<p>Download <code>shadns_&lt;version&gt;_&lt;arch&gt;.deb</code> from <a href="{{REPO_URL}}/releases">Releases</a>, then:</p>
+<pre><code>sudo apt install ./shadns_{{VERSION}}_amd64.deb</code></pre>
+<h2 id="tarball">Tarball</h2>
+<pre><code>curl -fsSLO {{REPO_URL}}/releases/download/v{{VERSION}}/shadns-{{VERSION}}-linux-amd64.tar.gz
+tar xzf shadns-{{VERSION}}-linux-amd64.tar.gz
+cd shadns-{{VERSION}}-linux-amd64 &amp;&amp; sudo ./install.sh</code></pre>
+<p>Verify downloads with <code>SHA256SUMS</code> (and <code>SHA256SUMS.asc</code>) from the release.</p>
+<h2>After installing</h2>
+<ol>
+<li>Edit <code>/etc/shadns/mako.conf</code>: set <code>base_url</code>, and optionally <code>acme</code> (Let's Encrypt email) and <code>domains</code>. A random <code>secret_key</code> is generated on install.</li>
+<li>Point DNS for your DoH hostname (for example <code>dns.example.com</code>) at the server. Ports 80 and 443 must be reachable for ACME.</li>
+<li><code>sudo systemctl enable --now shadns</code>, then open the portal and create the first (administrator) account.</li>
+<li>In <em>Admin → Domains</em>, add your hostname and choose <em>open</em> or <em>restricted</em> mode.</li>
+</ol>
+<h2 id="source">From source</h2>
+<pre><code>git clone {{REPO_URL}}.git &amp;&amp; cd ShaDNS
+scripts/dev.sh              # downloads Mako Server and runs on http://localhost:9357
+lua tests/run.lua           # unit tests (Lua 5.4+)</code></pre>
+<h2 id="other">Other distributions</h2>
+<table><thead><tr><th>Format</th><th>Status</th></tr></thead><tbody>
+<tr><td>Generic Linux tarball</td><td>Available</td></tr>
+<tr><td>Debian / Ubuntu (.deb, APT)</td><td>Available</td></tr>
+<tr><td>Fedora / RHEL (.rpm, YUM repo)</td><td>Planned (packaging stubs in <code>packaging/rpm</code>)</td></tr>
+<tr><td>Arch Linux (pacman repo, PKGBUILD)</td><td>Planned (stub in <code>packaging/arch</code>)</td></tr>
+<tr><td>Alpine (.apk)</td><td>Planned (stub in <code>packaging/alpine</code>)</td></tr>
+</tbody></table>
+</div></main>
+<footer><span>ShaDNS {{VERSION}}</span><span>Category data: <a href="https://www.ipfire.org/dbl">IPFire DBL</a> (CC BY-SA 4.0) · Built on <a href="https://makoserver.net">Mako Server</a></span></footer></body></html>
