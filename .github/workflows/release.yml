@@ -1,26 +1,38 @@
 name: Release
 
 # Push a tag like v0.2.0 to build tarballs + packages and publish a GitHub Release.
+# If the release already exists (e.g. created in the GitHub UI, which also
+# creates the tag), the packages are uploaded to it instead.
+# Manual run: dry-run build of a version, or with "publish" build tag
+# v<version> and attach packages to its release (backfills a failed release).
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to build (without v), for a dry run (no release is published)"
+        description: "Version to build (without v)"
         required: true
+      publish:
+        description: "Build tag v<version> and publish to its GitHub Release (otherwise dry run from the selected branch)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 env:
   NFPM_VERSION: "2.41.1"
+  # Git ref to build: the pushed tag, v<version> for a manual publish, or the selected branch.
+  BUILD_REF: ${{ inputs.publish && format('v{0}', inputs.version) || github.ref }}
 
 jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4 && lua5.4 tests/run.lua
 
   build:
@@ -38,6 +50,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
       - name: Version
         id: v
         run: |
@@ -67,10 +81,14 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
     runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.publish && format('v{0}', inputs.version) || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -91,7 +109,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "ShaDNS $GITHUB_REF_NAME" \
-            --notes "See the [install guide](https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/install.html). Packages for Debian/Ubuntu are also available from the APT repository." \
-            --verify-tag
+          NOTES="See the [install guide](https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/install.html). Packages for Debian/Ubuntu are also available from the APT repository."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Release already exists (created in the UI or by an earlier run): attach packages.
+            gh release upload "$TAG" dist/* --clobber
+            BODY="$(gh release view "$TAG" --json body -q .body)"
+            case "$BODY" in *"install guide"*) ;; *) gh release edit "$TAG" --notes "$NOTES"$'\n\n'"$BODY" ;; esac
+          else
+            gh release create "$TAG" dist/* --title "ShaDNS $TAG" --notes "$NOTES" --verify-tag
+          fi
