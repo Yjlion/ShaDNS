@@ -13,6 +13,16 @@ It is built on [Mako Server](https://makoserver.net) (Lua).
 * **Email:** SMTP, Amazon SES, SendGrid, Mailgun, Postmark
 * **AI categorization** (optional, superadmin): Claude or a local LLM suggests categories for uncategorized domains, which an admin reviews
 
+## Screenshots
+
+| Profiles dashboard | Analytics |
+| --- | --- |
+| [![Profiles dashboard](screenshots/dashboard.png)](screenshots/dashboard.png) | [![Analytics](screenshots/analytics.png)](screenshots/analytics.png) |
+| **Profile filtering** | **Query log** |
+| [![Profile filtering](screenshots/profile-filtering.png)](screenshots/profile-filtering.png) | [![Query log](screenshots/logs.png)](screenshots/logs.png) |
+
+More in [screenshots/](screenshots/).
+
 ## Quick start
 
 ```sh

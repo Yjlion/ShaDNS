@@ -9,7 +9,7 @@ on:
     types: [completed]
   push:
     branches: [main]
-    paths: ["site/**", "docs/**", "scripts/build-site.sh", "scripts/build-apt-repo.sh", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/**", "screenshots/**", "scripts/build-site.sh", "scripts/build-apt-repo.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

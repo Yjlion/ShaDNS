@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ShaDNS: self-hosted filtering DNS-over-HTTPS</title><meta name="description" content="Self-hosted DNS-over-HTTPS server with content filtering and a management portal."><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"></head><body>
-<header class="top"><a class="brand" href="index.html"><img src="favicon.svg" width="26" height="26" alt=""> ShaDNS</a><nav><a href="index.html#features">Features</a><a href="install.html">Install</a><a href="docs/">Docs</a><a href="{{REPO_URL}}/releases">Releases</a><a href="{{REPO_URL}}">GitHub</a></nav></header>
+<header class="top"><a class="brand" href="index.html"><img src="favicon.svg" width="26" height="26" alt=""> ShaDNS</a><nav><a href="index.html#features">Features</a><a href="index.html#screenshots">Screenshots</a><a href="install.html">Install</a><a href="docs/">Docs</a><a href="{{REPO_URL}}/releases">Releases</a><a href="{{REPO_URL}}">GitHub</a></nav></header>
 <main>
 <section class="hero">
   <span class="pill">v{{VERSION}} · self-hosted</span>
@@ -17,6 +17,19 @@
   <div class="card"><h3>SQLite or a cluster</h3><p>A single server uses SQLite with no setup. HA deployments use MySQL or MariaDB with leader-elected background jobs.</p></div>
   <div class="card"><h3>Email providers</h3><p>SMTP, Amazon SES, SendGrid, Mailgun and Postmark, for password resets, invitations, reports and certificate alerts.</p></div>
   <div class="card"><h3>AI categorization</h3><p>Optionally classify frequently queried, uncategorized domains with Claude or a local LLM. Results go to a review queue before they take effect.</p></div>
+</section>
+<section id="screenshots">
+<h2>Screenshots</h2>
+<div class="shots">
+  <figure><a href="screenshots/dashboard.png"><img src="screenshots/dashboard.png" alt="ShaDNS Profiles dashboard page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Profiles dashboard</strong> Queries and blocks per hour across an organization's profiles.</figcaption></figure>
+  <figure><a href="screenshots/analytics.png"><img src="screenshots/analytics.png" alt="ShaDNS Analytics page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Analytics</strong> Blocked categories, top blocked domains and top domains.</figcaption></figure>
+  <figure><a href="screenshots/profile-filtering.png"><img src="screenshots/profile-filtering.png" alt="ShaDNS Filtering page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Filtering</strong> Per-profile block categories and safe search.</figcaption></figure>
+  <figure><a href="screenshots/logs.png"><img src="screenshots/logs.png" alt="ShaDNS Query log page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Query log</strong> Every query with its result, reason, profile and latency.</figcaption></figure>
+  <figure><a href="screenshots/profile-setup.png"><img src="screenshots/profile-setup.png" alt="ShaDNS Device setup page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Device setup</strong> DoH endpoints and setup steps for browsers, Apple, Windows and Android.</figcaption></figure>
+  <figure><a href="screenshots/admin-blocklists.png"><img src="screenshots/admin-blocklists.png" alt="ShaDNS Blocklists page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Blocklists</strong> IPFire DBL categories, domain counts and a domain lookup.</figcaption></figure>
+  <figure><a href="screenshots/admin-domains.png"><img src="screenshots/admin-domains.png" alt="ShaDNS Domains &amp; TLS page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Domains &amp; TLS</strong> Open or restricted hostnames, subdomain profiles and certificates.</figcaption></figure>
+  <figure><a href="screenshots/admin-status.png"><img src="screenshots/admin-status.png" alt="ShaDNS Administration page" loading="lazy" width="1280" height="800"></a><figcaption><strong>Administration</strong> Server status, background jobs and cluster leases.</figcaption></figure>
+</div>
 </section>
 <h2>Quick install (Debian / Ubuntu)</h2>
 <pre><code>curl -fsSL {{PAGES_URL}}/apt/shadns.gpg | sudo tee /usr/share/keyrings/shadns.gpg &gt;/dev/null

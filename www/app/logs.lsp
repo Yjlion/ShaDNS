@@ -6,7 +6,7 @@ local c = W.page(_ENV, { org_role = "viewer", title = "Query log", nav = "logs" 
 if not c then return end
 local profs = db.query("SELECT id, name, logging FROM profiles WHERE org_id=? ORDER BY name", c.org.id) or {}
 local allowed = {}
-for _, p in ipairs(profs) do allowed[p.id] = p end
+for _, p in ipairs(profs) do allowed[tonumber(p.id)] = p end
 local pf = tonumber(request:data("profile"))
 if pf and not allowed[pf] then pf = nil end
 local q = request:data("q") or ""
