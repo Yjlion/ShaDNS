@@ -48,8 +48,17 @@ if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
    }
    sign --clearsign -o "dists/$SUITE/InRelease" "dists/$SUITE/Release"
    sign -abs -o "dists/$SUITE/Release.gpg" "dists/$SUITE/Release"
-   gpg --batch --export "$KEYID" > shadns.gpg
-   gpg --batch --armor --export "$KEYID" > shadns.asc
+   # export-minimal: only the newest self-signature, so a re-signed key replaces old ones.
+   gpg --batch --export --export-options export-minimal "$KEYID" > shadns.gpg
+   gpg --batch --armor --export --export-options export-minimal "$KEYID" > shadns.asc
+   # apt on Debian 13+/Ubuntu 25.04+ verifies with Sequoia (sqv), which is stricter
+   # than gpg about malformed key packets. Check the result the same way.
+   if command -v sqv >/dev/null; then
+      sqv --keyring shadns.gpg "dists/$SUITE/Release.gpg" "dists/$SUITE/Release" >/dev/null || {
+         echo "ERROR: sqv (apt's verifier) rejects the signature or key $KEYID; see docs/development.md (APT signing key)." >&2
+         exit 1; }
+      echo "verified with sqv"
+   fi
    rm -rf "$GNUPGHOME"
    echo "signed with $KEYID"
 else

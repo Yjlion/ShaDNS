@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils gnupg pandoc
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils gnupg pandoc sqv
       - name: Website
         run: scripts/build-site.sh public
       - name: Download released packages

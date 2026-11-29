@@ -43,3 +43,16 @@ Required repository settings:
   Keep a backup of the key: if it changes, existing installs must re-import it.
 * **Secret `APT_GPG_PASSPHRASE`** (only if the key has a passphrase): the key's
   passphrase. CI signs non-interactively and fails without it.
+
+The Pages build checks the repository with `sqv`, the verifier apt uses on
+Debian 13 and Ubuntu 25.04+. It is stricter than gpg: a key whose
+self-signature gpg wrote in a non-canonical form (rare) is accepted by gpg
+but rejected by apt with "Signing key ... is not bound". To fix such a key
+without changing its fingerprint, re-create the self-signature and update
+the secret:
+
+```sh
+FPR=<key fingerprint>
+gpg --quick-set-expire $FPR 10y && gpg --quick-set-expire $FPR 0
+gpg --armor --export-secret-keys $FPR | gh secret set APT_GPG_PRIVATE_KEY
+```
