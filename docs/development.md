@@ -39,4 +39,7 @@ Required repository settings:
 * **Secret `APT_GPG_PRIVATE_KEY`:** an ASCII-armored signing key for the APT
   repository and `SHA256SUMS.asc`. Create it with
   `gpg --quick-gen-key "ShaDNS Releases" ed25519 sign never`, then run
-  `gpg --armor --export-secret-keys "ShaDNS Releases"`.
+  `gpg --armor --export-secret-keys "ShaDNS Releases" | gh secret set APT_GPG_PRIVATE_KEY`.
+  Keep a backup of the key: if it changes, existing installs must re-import it.
+* **Secret `APT_GPG_PASSPHRASE`** (only if the key has a passphrase): the key's
+  passphrase. CI signs non-interactively and fails without it.

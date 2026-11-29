@@ -97,12 +97,15 @@ jobs:
       - name: Checksums (+ signature when a key is configured)
         env:
           GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
         run: |
           cd dist
           sha256sum * > SHA256SUMS
           if [ -n "$GPG_PRIVATE_KEY" ]; then
             echo "$GPG_PRIVATE_KEY" | gpg --batch --import
-            gpg --batch --yes --armor --detach-sign --output SHA256SUMS.asc SHA256SUMS
+            printf '%s' "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --armor --detach-sign --output SHA256SUMS.asc SHA256SUMS \
+              || { echo "::error::Signing failed. If the key has a passphrase, set the APT_GPG_PASSPHRASE secret."; exit 1; }
           fi
           ls -l
       - name: Publish GitHub Release

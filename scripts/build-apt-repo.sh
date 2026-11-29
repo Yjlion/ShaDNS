@@ -2,6 +2,7 @@
 # Build a signed APT repository from a directory of .deb files.
 #   scripts/build-apt-repo.sh <debs-dir> <out-dir>
 # env GPG_PRIVATE_KEY: ASCII-armored private key used to sign (recommended).
+# env GPG_PASSPHRASE: passphrase of that key, if it has one.
 # Layout: <out>/pool/main/*.deb, <out>/dists/stable/{Release,InRelease,Release.gpg},
 #         <out>/dists/stable/main/binary-<arch>/Packages(.gz), <out>/shadns.gpg
 set -euo pipefail
@@ -38,8 +39,15 @@ if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
    export GNUPGHOME="$(mktemp -d)"
    echo "$GPG_PRIVATE_KEY" | gpg --batch --import 2>/dev/null
    KEYID="$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')"
-   gpg --batch --yes --default-key "$KEYID" --clearsign -o "dists/$SUITE/InRelease" "dists/$SUITE/Release"
-   gpg --batch --yes --default-key "$KEYID" -abs -o "dists/$SUITE/Release.gpg" "dists/$SUITE/Release"
+   # Non-interactive signing; GPG_PASSPHRASE is only needed for a passphrase-protected key.
+   sign() {
+      printf '%s' "${GPG_PASSPHRASE:-}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+         --default-key "$KEYID" "$@" || {
+         echo "ERROR: signing with $KEYID failed. If the key has a passphrase, set the APT_GPG_PASSPHRASE secret." >&2
+         exit 1; }
+   }
+   sign --clearsign -o "dists/$SUITE/InRelease" "dists/$SUITE/Release"
+   sign -abs -o "dists/$SUITE/Release.gpg" "dists/$SUITE/Release"
    gpg --batch --export "$KEYID" > shadns.gpg
    gpg --batch --armor --export "$KEYID" > shadns.asc
    rm -rf "$GNUPGHOME"
