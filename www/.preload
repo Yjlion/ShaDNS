@@ -25,6 +25,7 @@ do -- data directory (SQLite DB, list cache, ACME state)
    local home = ba.openio("home"):realpath("")
    config.datadir = (config.datadir or (home .. "/data")):gsub("[/\\]$", "")
    ba.openio("disk"):mkdir(config.datadir)
+   ba.openio("disk"):mkdir(config.datadir .. "/site")
 end
 
 local db = require "shadns.db"
@@ -52,6 +53,7 @@ lists.init()
 
 -- Rebuild compiled state whenever settings change (locally or on another node)
 settings.subscribe(function()
+   require("shadns.site").reset_cache()
    profiles.reload()
    observe.reload_settings()
 end)
@@ -65,11 +67,24 @@ dohdir:setfunc(function(_ENV, rel)
    if rel == "dns-query" then return doh.handler(_ENV, "") end
    local sub = rel:match("^dns%-query/(.*)$")
    if sub then return doh.handler(_ENV, sub) end
+   local brand = rel:match("^brand/(%a+)$")
+   if brand == "logo" or brand == "favicon" then return require("shadns.site").serve(_ENV, brand) end
    local api = rel:match("^api/v1/(.*)$")
    if api then return require("shadns.api").handler(_ENV, api) end
    return false
 end)
 dir:insert(dohdir, true)
+
+-- Admin-provided static site content: <datadir>/site is served at /site/
+-- (CSS, images, extra pages). index.html there can replace the front page.
+do
+   local siteio = ba.mkio(ba.openio("disk"), config.datadir .. "/site")
+   if siteio then
+      local sitedir = ba.create.resrdr("site", 0, siteio)
+      sitedir:header { ["X-Content-Type-Options"] = "nosniff", ["X-Frame-Options"] = "SAMEORIGIN" }
+      dir:insert(sitedir, true)
+   end
+end
 
 -- Static assets get long-lived caching
 dir:header { ["X-Content-Type-Options"] = "nosniff", ["Referrer-Policy"] = "same-origin" }

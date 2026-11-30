@@ -41,11 +41,53 @@ The special hostname `*` catches requests for unknown hosts.
 ## Blocklists
 
 Categories come from the [IPFire DBL](https://www.ipfire.org/dbl). Only the
-categories enabled in at least one profile are downloaded (`domains.txt`, with
+categories enabled in at least one profile (blocked, or allowed in an
+allowlist-only profile; see [Profiles and filtering](profiles.html)) are downloaded (`domains.txt`, with
 conditional GET) and loaded into memory. Every node keeps its own cache in
 `datadir/lists`. Entries match their subdomains too. Administrators can add
 server-wide entries under Admin → Blocklists, and approved AI results are
 added in the same place.
+
+## Branding and front page
+
+**Admin → Branding** sets, for the whole server:
+
+* **Brand name**, shown in the top bar, page titles and emails, and whether it
+  is shown next to the logo.
+* **Logo** (PNG, JPEG, WebP or SVG, up to 512 KB) and **favicon** (PNG, ICO or
+  SVG, up to 128 KB). They are stored in the database, so every cluster node
+  serves them, at `/brand/logo` and `/brand/favicon`. SVG files with scripts
+  or event handlers are refused.
+* **Accent color** for buttons, links and highlights.
+* **Footer text.**
+
+The **front page** (`/`) has three modes:
+
+| Mode | Content |
+|---|---|
+| Built-in | The default ShaDNS landing page. |
+| Custom HTML | HTML typed in the admin page, shown between the portal's top bar and footer. Stored in the database. |
+| Static site | `<datadir>/site/index.html`, served as a complete page. |
+
+The `<datadir>/site` directory (`/var/lib/shadns/site` for packages) is served
+at `/site/`, for stylesheets, images, scripts and further pages
+(`/site/about.html`). It is created at startup. It is local to each node, so
+copy the same files to every node in a cluster. If `index.html` is missing,
+the built-in page is shown.
+
+Custom HTML and `index.html` can use these placeholders:
+
+| Placeholder | Value |
+|---|---|
+| `{{brand}}` | Brand name |
+| `{{doh_url}}` | `https://<host>/dns-query` for the requested host |
+| `{{login_url}}`, `{{signup_url}}`, `{{dashboard_url}}` | Portal links |
+| `{{#open}}…{{/open}}` | Shown only on an open domain |
+| `{{#signed_in}}…{{/signed_in}}`, `{{^signed_in}}…{{/signed_in}}` | Shown when signed in, or when not |
+
+Pages are served with a Content Security Policy that blocks inline scripts;
+put scripts in `/site/*.js`. A superadmin can preview a mode with
+`/?preview=custom` or `/?preview=static`.
 
 ## Reverse proxies
 

@@ -20,8 +20,10 @@ function M.get(name, default)
       js()
       local row = db.one("SELECT value FROM settings WHERE name=?", name)
       if row and row.value then
-         local ok, dec = pcall(json_decode, row.value)
-         v = ok and dec
+         -- Values are stored as bare JSON (set() strips the {"v":...} wrapper);
+         -- re-wrap so scalars ("text", 10, true) decode too.
+         local ok, dec = pcall(json_decode, '{"v":' .. row.value .. '}')
+         v = ok and type(dec) == "table" and dec.v
       end
       if v == nil then v = false end
       cache[name] = v

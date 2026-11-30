@@ -8,7 +8,6 @@ if not c then return end
 if c.method == "POST" then
    local a = request:data("action")
    if a == "general" then
-      settings.set("brand_name", (request:data("brand") or "ShaDNS"):sub(1, 40))
       local su = request:data("signup")
       if su == "open" or su == "invite" or su == "closed" then settings.set("signup", su) end
       settings.set("default_max_profiles", math.max(1, math.min(1000, tonumber(request:data("max_profiles")) or 10)))
@@ -46,7 +45,7 @@ W.header(c)
 </div>
 <div class="grid g2">
 <form method="post" class="card"><?lsp=W.csrf(c)?><input type="hidden" name="action" value="general"><h2>General</h2>
-<label for="brand">Brand name</label><input id="brand" type="text" name="brand" value="<?lsp=W.e(c.brand)?>">
+<p class="hint" style="margin:0 0 6px">Brand name, logo and front page: <a href="/admin/branding.lsp">Branding</a>.</p>
 <label for="signup">Sign-up</label><select id="signup" name="signup"><?lsp local su = settings.get("signup", config.signup) ?>
 <option value="open"<?lsp=W.selected(su,"open")?>>Open: anyone can create an account</option><option value="invite"<?lsp=W.selected(su,"invite")?>>Invite only</option><option value="closed"<?lsp=W.selected(su,"closed")?>>Closed</option></select>
 <label for="max_profiles">Default profile limit per organization</label><input id="max_profiles" type="number" name="max_profiles" min="1" max="1000" value="<?lsp=W.e(settings.get("default_max_profiles", 10))?>">

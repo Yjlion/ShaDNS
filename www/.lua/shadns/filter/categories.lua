@@ -45,6 +45,40 @@ function M.slugs_of(mask)
    return t
 end
 
+-- Comma-separated slugs of `mask` for the query log, with `first` (the
+-- blocking category) leading. nil when there are none.
+function M.text(mask, first)
+   local t = first and M.bit[first] and { first } or {}
+   if mask and mask ~= 0 then
+      for _, c in ipairs(M.list) do
+         if mask & c.bit ~= 0 and c.slug ~= first then t[#t + 1] = c.slug end
+      end
+   end
+   return #t > 0 and table.concat(t, ",") or nil
+end
+
+-- Parse a stored log value back into slugs (unknown slugs are kept).
+function M.split(text)
+   local t = {}
+   for s in tostring(text or ""):gmatch("[^,]+") do t[#t + 1] = s end
+   return t
+end
+
+-- Display labels for query-log reasons.
+M.REASONS = {
+   allowlist = "allowlist", denylist = "denylist", category = "category", safesearch = "safe search",
+   allowed_category = "allowed category", essentials = "essentials", not_allowed = "not on allowlist",
+   ["cname:denylist"] = "CNAME denylist", ["cname:category"] = "CNAME category",
+}
+
+-- Label for a stats key (category slug or reason).
+function M.label(key)
+   local c = M.by_slug[key]
+   if c then return c.name end
+   local r = M.REASONS[key]
+   return r and (r:sub(1, 1):upper() .. r:sub(2)) or key
+end
+
 function M.valid(slug) return M.bit[slug] ~= nil end
 
 return M

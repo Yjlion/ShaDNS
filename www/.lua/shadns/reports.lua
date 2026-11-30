@@ -28,8 +28,7 @@ function M.build(org, from, to)
    end
    local cats = {}
    for k, v in pairs(cats_total) do
-      local c = categories.by_slug[k]
-      cats[#cats + 1] = { name = c and c.name or k, count = v }
+      cats[#cats + 1] = { name = categories.label(k), count = v }
    end
    table.sort(cats, function(a, b) return a.count > b.count end)
    while #cats > 8 do table.remove(cats) end

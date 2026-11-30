@@ -6,6 +6,7 @@ local M = {}
 
 M.list = {
    "0001_init",
+   "0002_features",
 }
 
 function M.run(log)

@@ -17,7 +17,7 @@ _G.T = T
 
 local suites = {
    "test_util", "test_wire", "test_engine", "test_policy", "test_cache", "test_router",
-   "test_sql", "test_net", "test_sigv4", "test_ai", "test_template", "test_psl",
+   "test_sql", "test_net", "test_sigv4", "test_ai", "test_template", "test_psl", "test_site",
 }
 
 for _, name in ipairs(suites) do

@@ -50,7 +50,7 @@ for _, b in ipairs(series) do if b.total > max then max = b.total end end
   <?lsp if #profs == 0 then ?><p class="empty">No profiles yet.</p><?lsp else ?>
   <div class="tablewrap"><table><thead><tr><th>Name</th><th>ID</th><th>Categories</th><th>Rules</th><th>Logging</th><th>24h queries</th><th>Blocked</th></tr></thead><tbody>
   <?lsp for _, p in ipairs(profs) do local s = per[tonumber(p.id)] or {} ?>
-    <tr><td><a href="/app/profile.lsp?id=<?lsp=p.id?>"><strong><?lsp=W.e(p.name)?></strong></a></td><td class="mono"><?lsp=W.e(p.pid)?></td>
+    <tr><td><a href="/app/profile.lsp?id=<?lsp=p.id?>"><strong><?lsp=W.e(p.name)?></strong></a><?lsp if p.filter_mode == "allowlist_only" then ?> <span class="badge warn">Allowlist only</span><?lsp end ?></td><td class="mono"><?lsp=W.e(p.pid)?></td>
     <td><?lsp=p.ncat?></td><td><?lsp=p.nrules?></td><td><span class="badge"><?lsp=W.e(p.logging)?></span></td>
     <td><?lsp=W.fmt_num(s.t)?></td><td><?lsp=W.fmt_num(s.b)?></td></tr>
   <?lsp end ?></tbody></table></div><?lsp end ?>

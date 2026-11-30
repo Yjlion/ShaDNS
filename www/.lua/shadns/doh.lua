@@ -11,6 +11,11 @@ local config = require "shadns.config"
 local M = {}
 
 local MAX_MSG = 65535
+local categories = require "shadns.filter.categories"
+
+local function log_categories(info)
+   return categories.text(info.categories, info.category)
+end
 
 local function read_body(request, limit)
    local len = tonumber(request:header("Content-Length"))
@@ -138,7 +143,7 @@ function M.handler(_ENV, relpath)
          ts = os.time(), profile_id = profile.id,
          client_ip = profile.logging == "anon" and anon_ip(ip) or ip,
          qname = info.qname, qtype = info.qtype, rcode = info.rcode, action = info.action,
-         reason = info.category or info.reason, latency_ms = ba.clock() - t0,
+         reason = info.reason, category = log_categories(info), latency_ms = ba.clock() - t0,
       }
    end
    querylog.count(info.action)

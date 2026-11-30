@@ -52,7 +52,8 @@ A PostgreSQL C module also exists for Mako (`luapgsql`). The DB layer has a
 | Users, orgs, profiles, rules, domains, sessions | DNS cache |
 | Query logs, hourly statistics | Filter index (each node downloads lists itself) |
 | Settings, mail outbox, AI results | Query-log buffer (flushed every 5 s) |
-| Stored certificates (uploaded and ACME) | |
+| Stored certificates (uploaded and ACME) | Static front-page files (`datadir/site`) |
+| Branding: logo, favicon, custom front-page HTML | |
 
 Configuration changes reach the other nodes within 30 seconds through a
 `config_version` row in the database.
