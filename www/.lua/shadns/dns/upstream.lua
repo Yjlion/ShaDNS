@@ -92,10 +92,13 @@ end
 -- Tries each server in order; returns raw response or nil, err.
 function M.resolve(spec, query)
    spec = spec or M.DEFAULT
-   local timeout = spec.timeout_ms or 2000
+   local servers = spec.servers or M.DEFAULT.servers
+   -- timeout_ms is the budget for the whole query, split across servers, so a
+   -- dead upstream never blocks a request thread for timeout_ms * #servers.
+   local timeout = math.max(500, (spec.timeout_ms or 2000) // math.max(1, #servers))
    local id = wire.get_id(query)
    local lasterr
-   for _, server in ipairs(spec.servers or M.DEFAULT.servers) do
+   for _, server in ipairs(servers) do
       local resp, err
       if spec.kind == "doh" then
          resp, err = via_doh(server, wire.set_id(query, 0), timeout)
