@@ -11,14 +11,14 @@ local by_pid = {}        -- pid -> compiled profile
 local by_id = {}         -- id  -> compiled profile
 local domains = {}       -- hostname -> domain row
 local upstreams = {}     -- id -> spec
-local used_mask = 0      -- union of all categories blocked by any profile
+local used_mask = 0      -- union of all categories used by any profile (blocked, or allowed in allowlist-only mode)
 
 local function decode_servers(s)
    local ok, t = pcall(ba.json.decode, s or "[]")
    return ok and type(t) == "table" and t or {}
 end
 
-function M.compile(row, cats, rules)
+function M.compile(row, cats, rules, allow_cats)
    local p = {
       id = row.id, pid = row.pid, org_id = row.org_id, name = row.name,
       block_mode = row.block_mode, block_ip4 = row.block_ip4, block_ip6 = row.block_ip6,
@@ -26,6 +26,9 @@ function M.compile(row, cats, rules)
       block_ttl = tonumber(row.block_ttl) or 300,
       upstream_id = row.upstream_id,
       block_mask = categories.mask_of(cats or {}),
+      filter_mode = row.filter_mode == "allowlist_only" and "allowlist_only" or "block",
+      allow_mask = categories.mask_of(allow_cats or {}),
+      essentials = row.essentials == nil or (tonumber(row.essentials) or 0) ~= 0,
       allow = {}, deny = {},
    }
    for _, r in ipairs(rules or {}) do
@@ -38,11 +41,16 @@ function M.compile(row, cats, rules)
 end
 
 function M.reload()
-   local cats_by, rules_by = {}, {}
+   local cats_by, allow_by, rules_by = {}, {}, {}
    for _, r in ipairs(db.query("SELECT profile_id, slug FROM profile_categories") or {}) do
       local t = cats_by[r.profile_id] or {}
       t[#t + 1] = r.slug
       cats_by[r.profile_id] = t
+   end
+   for _, r in ipairs(db.query("SELECT profile_id, slug FROM profile_allow_categories") or {}) do
+      local t = allow_by[r.profile_id] or {}
+      t[#t + 1] = r.slug
+      allow_by[r.profile_id] = t
    end
    for _, r in ipairs(db.query("SELECT profile_id, kind, domain FROM profile_rules") or {}) do
       local t = rules_by[r.profile_id] or {}
@@ -51,10 +59,11 @@ function M.reload()
    end
    local np, ni, mask = {}, {}, 0
    for _, row in ipairs(db.query("SELECT * FROM profiles") or {}) do
-      local p = M.compile(row, cats_by[row.id], rules_by[row.id])
+      local p = M.compile(row, cats_by[row.id], rules_by[row.id], allow_by[row.id])
       np[p.pid] = p
       ni[p.id] = p
       mask = mask | p.block_mask
+      if p.filter_mode == "allowlist_only" then mask = mask | p.allow_mask end
    end
    local nd = {}
    for _, row in ipairs(db.query("SELECT * FROM domains") or {}) do

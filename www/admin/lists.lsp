@@ -67,7 +67,7 @@ W.header(c)
 <td><?lsp=W.fmt_num(r.entry_count)?></td><td><?lsp=W.fmt_time(r.fetched_at)?></td><td><?lsp if r.error then ?><span class="badge err" title="<?lsp=W.e(r.error)?>">error</span><?lsp elseif r.fetched_at then ?><span class="badge ok">ok</span><?lsp end ?></td></tr>
 <?lsp end ?></tbody></table></div>
 <form method="post" style="margin-top:12px"><?lsp=W.csrf(c)?><input type="hidden" name="action" value="load_all">
-<label class="cat" style="max-width:560px"><input type="checkbox" name="load_all" data-autosubmit<?lsp=settings.get("blocklists_load_all", false) and " checked" or ""?>><span><strong>Load all categories</strong><br><span class="d">Uses more memory (about 1.2M domains) but means domains already in any list are never sent for AI categorization.</span></span></label></form>
+<label class="cat" style="max-width:560px"><input type="checkbox" name="load_all" data-autosubmit<?lsp=settings.get("blocklists_load_all", false) and " checked" or ""?>><span><strong>Load all categories</strong><br><span class="d">Uses more memory (about 1.2M domains) It also means domains already in any list are never sent for AI categorization, and the query log shows categories for every query.</span></span></label></form>
 </div>
 <div class="card"><h2>Custom categorizations</h2><p class="sub">Server-wide additions on top of the IPFire lists, from administrators or approved AI results.</p>
 <form method="post" class="grid g2" style="align-items:end"><?lsp=W.csrf(c)?><input type="hidden" name="action" value="add_custom">

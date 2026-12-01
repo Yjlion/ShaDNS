@@ -32,6 +32,12 @@ function M.page(env, opts)
       nav = opts.nav, method = request:method(), brand = settings.get("brand_name", "ShaDNS"),
       msg = request:data("msg"), err = request:data("err"),
    }
+   local site = require "shadns.site"
+   c.logo = site.url("logo")
+   c.favicon = site.url("favicon") or (c.logo == nil and "/assets/favicon.svg") or nil
+   c.accent = site.valid_color(settings.get("brand_accent"))
+   c.show_name = c.logo == nil or not settings.get("brand_hide_name")
+   c.footer_text = settings.get("brand_footer")
    c.session = auth.current(env)
    c.user = c.session and c.session.user
    if (opts.auth or opts.admin or opts.org_role) and not c.user then
@@ -89,10 +95,12 @@ function M.can(c, minrole)
 end
 
 function M.redirect(c, url, msg, err)
+   local frag = url:match("#.*$") or ""
+   url = url:sub(1, #url - #frag)
    local sep = url:find("?", 1, true) and "&" or "?"
    if msg then url = url .. sep .. "msg=" .. qs_escape(msg) sep = "&" end
    if err then url = url .. sep .. "err=" .. qs_escape(err) end
-   c.response:sendredirect(url)
+   c.response:sendredirect(url .. frag)
 end
 
 function M.csrf(c)
@@ -118,11 +126,21 @@ function M.header(c, title)
    out[#out + 1] = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
    out[#out + 1] = '<meta name="viewport" content="width=device-width, initial-scale=1">'
    out[#out + 1] = '<title>' .. e(title or c.title) .. ' · ' .. e(c.brand) .. '</title>'
-   out[#out + 1] = '<link rel="stylesheet" href="/assets/app.css"><link rel="icon" href="/assets/favicon.svg">'
+   out[#out + 1] = '<link rel="stylesheet" href="/assets/app.css"><link rel="icon" href="' .. e(c.favicon or "/assets/favicon.svg") .. '">'
+   if c.accent then
+      local ink = require("shadns.site").ink_for(c.accent)
+      -- comes after app.css, so it overrides both the light and dark defaults
+      out[#out + 1] = '<style>:root{--accent:' .. c.accent .. ';--accent-ink:' .. ink .. '}</style>'
+   end
    out[#out + 1] = '<script src="/assets/vendor/htmx.min.js" defer></script><script src="/assets/app.js" defer></script>'
    out[#out + 1] = '<meta name="htmx-config" content=\'{"includeIndicatorStyles":false}\'>'
    out[#out + 1] = '</head><body' .. (c.csrf and (' hx-headers=\'{"X-CSRF-Token":"' .. e(c.csrf) .. '"}\'') or "") .. '>'
-   out[#out + 1] = '<header class="topbar"><a class="brand" href="/">' .. '<img src="/assets/favicon.svg" alt="" width="22" height="22"> ' .. e(c.brand) .. '</a>'
+   if c.logo then
+      out[#out + 1] = '<header class="topbar"><a class="brand" href="/"><img class="logo" src="' .. e(c.logo) .. '" alt="' ..
+         (c.show_name and "" or e(c.brand)) .. '">' .. (c.show_name and (" " .. e(c.brand)) or "") .. '</a>'
+   else
+      out[#out + 1] = '<header class="topbar"><a class="brand" href="/">' .. '<img src="/assets/favicon.svg" alt="" width="22" height="22"> ' .. e(c.brand) .. '</a>'
+   end
    if c.user then
       out[#out + 1] = '<nav>'
       out[#out + 1] = nav_link(c, "/app/", "Profiles", "profiles")
@@ -152,8 +170,9 @@ function M.header(c, title)
 end
 
 function M.footer(c)
+   local extra = (type(c.footer_text) == "string" and c.footer_text ~= "") and ('<span>' .. util.esc(c.footer_text) .. '</span>') or ""
    c.response:write('</main><footer class="foot"><span>' .. util.esc(c.brand) .. ' ' .. require("shadns.version") ..
-      '</span><span>Category data: <a href="https://www.ipfire.org/dbl" rel="noopener">IPFire DBL</a> (CC BY-SA 4.0)</span></footer></body></html>')
+      '</span>' .. extra .. '<span>Category data: <a href="https://www.ipfire.org/dbl" rel="noopener">IPFire DBL</a> (CC BY-SA 4.0)</span></footer></body></html>')
 end
 
 -- Public endpoints for a profile on every applicable domain.
@@ -187,6 +206,7 @@ function M.admin_tabs(c, active)
    local tabs = { { "/admin/", "Status", "status" }, { "/admin/domains.lsp", "Domains & TLS", "domains" },
       { "/admin/lists.lsp", "Blocklists", "lists" }, { "/admin/ai.lsp", "AI categorization", "ai" },
       { "/admin/upstreams.lsp", "Upstreams", "upstreams" }, { "/admin/mail.lsp", "Email", "mail" },
+      { "/admin/branding.lsp", "Branding", "branding" },
       { "/admin/users.lsp", "Users & orgs", "users" } }
    local out = { '<nav class="tabs">' }
    for _, t in ipairs(tabs) do

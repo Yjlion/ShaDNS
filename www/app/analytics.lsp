@@ -49,7 +49,7 @@ W.header(c)
   <div class="card"><h2>Blocked by category</h2>
   <?lsp if #cats == 0 then ?><p class="empty">Nothing blocked yet.</p><?lsp end ?>
   <?lsp for _, x in ipairs(cats) do local cat = categories.by_slug[x.k] ?>
-    <div style="margin-bottom:10px"><div class="row"><span><?lsp=W.e(cat and cat.name or x.k)?></span><span class="spacer"></span><span class="hint"><?lsp=W.fmt_num(x.v)?></span></div>
+    <div style="margin-bottom:10px"><div class="row"><span><?lsp=W.e(categories.label(x.k))?></span><span class="spacer"></span><span class="hint"><?lsp=W.fmt_num(x.v)?></span></div>
     <div class="meter"><span style="width:<?lsp=math.floor(x.v * 100 / cats[1].v)?>%"></span></div></div>
   <?lsp end ?></div>
   <div class="card"><h2>Top blocked domains</h2><table><tbody>

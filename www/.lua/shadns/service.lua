@@ -171,6 +171,35 @@ function M.set_categories(profile_id, slugs)
    settings.bump()
 end
 
+function M.allow_categories_of(profile_id)
+   local t = {}
+   for _, r in ipairs(db.query("SELECT slug FROM profile_allow_categories WHERE profile_id=?", profile_id) or {}) do t[r.slug] = true end
+   return t
+end
+
+function M.set_allow_categories(profile_id, slugs)
+   db.tx(function()
+      db.must("DELETE FROM profile_allow_categories WHERE profile_id=?", profile_id)
+      local seen = {}
+      for _, s in ipairs(slugs) do
+         if categories.valid(s) and not seen[s] then
+            seen[s] = true
+            db.must("INSERT INTO profile_allow_categories(profile_id, slug) VALUES(?,?)", profile_id, s)
+         end
+      end
+   end)
+   settings.bump()
+end
+
+M.FILTER_MODES = { block = true, allowlist_only = true }
+
+function M.set_filter_mode(profile_id, mode, essentials)
+   if not M.FILTER_MODES[mode] then return nil, "Invalid filter mode." end
+   db.must("UPDATE profiles SET filter_mode=?, essentials=?, updated_at=? WHERE id=?", mode, essentials and 1 or 0, os.time(), profile_id)
+   settings.bump()
+   return true
+end
+
 function M.rules(profile_id, kind)
    return db.query("SELECT * FROM profile_rules WHERE profile_id=? AND kind=? ORDER BY domain", profile_id, kind) or {}
 end
@@ -208,6 +237,7 @@ end
 
 function M._delete_profile_rows(id)
    db.must("DELETE FROM profile_categories WHERE profile_id=?", id)
+   db.must("DELETE FROM profile_allow_categories WHERE profile_id=?", id)
    db.must("DELETE FROM profile_rules WHERE profile_id=?", id)
    db.must("DELETE FROM query_logs WHERE profile_id=?", id)
    db.must("DELETE FROM stats_hourly WHERE profile_id=?", id)

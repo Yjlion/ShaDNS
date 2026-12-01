@@ -5,8 +5,9 @@ multi-tenant management portal, similar to NextDNS or CleanBrowsing.
 It is built on [Mako Server](https://makoserver.net) (Lua).
 
 * **RFC 8484 DoH** (GET/POST `application/dns-message`) and a JSON DNS API, with caching, EDNS, Extended DNS Errors and CNAME-cloaking protection
-* **17 filter categories** from the [IPFire DBL](https://www.ipfire.org/dbl), plus per-profile allow/deny lists, safe search and block modes
-* **Portal:** organizations, users, roles, invitations, profiles, analytics, query logs, weekly reports, API tokens
+* **17 filter categories** from the [IPFire DBL](https://www.ipfire.org/dbl), plus per-profile allow/deny lists, safe search and block modes. Profiles can also run **allowlist-only**, with allowed categories
+* **Portal:** organizations, users, roles, invitations, profiles, analytics, query logs with categories, weekly reports, API tokens
+* **Branding:** name, logo, favicon, accent color, and a custom or static front page
 * **Domains:** several hostnames, each **open** (default policy) or **restricted** (profile ID required, in the path or a subdomain)
 * **TLS:** Let's Encrypt (ACME HTTP-01) for multiple domains, uploaded wildcard certificates, SNI
 * **Storage:** SQLite on a single server, MySQL/MariaDB for HA clusters

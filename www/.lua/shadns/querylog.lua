@@ -23,6 +23,16 @@ end
 
 function M.counters() return counters end
 
+-- Key for a blocked event in stats_hourly.detail: the blocking category slug
+-- for category blocks (logged first in `category`), else the reason.
+function M.stat_key(ev)
+   local r = ev.reason
+   if (r == "category" or r == "cname:category") and ev.category then
+      return ev.category:match("^[^,]+")
+   end
+   return r
+end
+
 local function roll(ev)
    local hour = ev.ts - ev.ts % 3600
    local p = hourly[ev.profile_id]
@@ -32,7 +42,8 @@ local function roll(ev)
    h.total = h.total + 1
    if ev.action == "block" then
       h.blocked = h.blocked + 1
-      if ev.reason then h.cats[ev.reason] = (h.cats[ev.reason] or 0) + 1 end
+      local key = M.stat_key(ev)
+      if key then h.cats[key] = (h.cats[key] or 0) + 1 end
    end
 end
 
@@ -45,8 +56,8 @@ function M.flush()
    local ok, err = pcall(db.tx, function()
       for i = 1, n do
          local e = batch[i]
-         db.must("INSERT INTO query_logs(ts,profile_id,client_ip,qname,qtype,rcode,action,reason,latency_ms,node) VALUES(?,?,?,?,?,?,?,?,?,?)",
-            e.ts, e.profile_id, e.client_ip, e.qname, e.qtype, e.rcode, e.action, e.reason, e.latency_ms, node)
+         db.must("INSERT INTO query_logs(ts,profile_id,client_ip,qname,qtype,rcode,action,reason,category,latency_ms,node) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            e.ts, e.profile_id, e.client_ip, e.qname, e.qtype, e.rcode, e.action, e.reason, e.category, e.latency_ms, node)
          roll(e)
       end
    end)

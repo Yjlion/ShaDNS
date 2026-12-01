@@ -23,3 +23,26 @@ document.addEventListener("change", (e) => {
   const scope = document.querySelector(all.getAttribute("data-check-all"));
   scope && scope.querySelectorAll("input[type=checkbox][name]").forEach((c) => (c.checked = all.checked));
 });
+// File inputs with data-b64="field": read the file into a hidden base64 field
+// so uploads are ordinary urlencoded form posts (with the CSRF token).
+document.addEventListener("change", (e) => {
+  const input = e.target;
+  if (!input.matches("input[type=file][data-b64]")) return;
+  const field = input.form && input.form.elements[input.getAttribute("data-b64")];
+  const file = input.files && input.files[0];
+  if (!field) return;
+  field.value = "";
+  if (!file) return;
+  const max = parseInt(input.getAttribute("data-max") || "0", 10);
+  if (max && file.size > max) {
+    window.alert("File is too large (max " + Math.round(max / 1024) + " KB).");
+    input.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const s = String(reader.result || "");
+    field.value = s.slice(s.indexOf(",") + 1);
+  };
+  reader.readAsDataURL(file);
+});

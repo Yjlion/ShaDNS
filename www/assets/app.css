@@ -55,3 +55,13 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
 .hero{padding:56px 0 24px;text-align:center}.hero h1{font-size:34px}.hero p{color:var(--muted);font-size:17px;max-width:620px;margin:10px auto 22px}
 .empty{color:var(--muted);text-align:center;padding:28px}
 @media (max-width:640px){.topbar{gap:10px}.container{padding:16px}.hero h1{font-size:26px}th,td{padding:7px 6px}}
+.chip{display:inline-block;padding:1px 7px;border-radius:6px;font-size:12px;background:var(--chip);color:var(--muted);white-space:nowrap;margin:1px 0}
+.chip.hit{background:var(--err-bg);color:var(--err)}
+td.chips{max-width:220px}
+.modes{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+form:has(input[name=filter_mode][value=block]:checked) .allowonly{display:none}
+.brand img.logo{height:28px;width:auto;max-width:220px;display:block}
+.asset{margin-bottom:6px}.asset h3{margin-top:14px}
+.assetprev{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:44px;padding:4px 8px;border:1px dashed var(--line);border-radius:8px;background:var(--bg)}
+.assetprev img{max-height:34px;max-width:160px}
+textarea.mono{font-size:13px}

@@ -23,7 +23,9 @@ function M.cache() return cache end
 
 local function block_response(q, profile, decision)
    local qq = q.question[1]
-   local ede = { code = wire.EDE.BLOCKED, text = decision.category or decision.reason or "blocked" }
+   local text = decision.category or decision.reason or "blocked"
+   if text == "not_allowed" then text = "not allowed" end
+   local ede = { code = wire.EDE.BLOCKED, text = text }
    local mode = profile.block_mode
    if (mode == "zero_ip" or mode == "custom_ip") and (qq.type == T.A or qq.type == T.AAAA) then
       local ip
@@ -72,7 +74,8 @@ local function forward(q, spec, cache_scope)
 end
 
 -- Handle a raw query.  ctx = { profile = compiled|nil, upstream = spec|nil, upstream_key = }
--- Returns raw response, info table { qname=, qtype=, action=, reason=, rcode=, cached= , min_ttl= }
+-- Returns raw response, info table { qname=, qtype=, action=, reason=, category=,
+--   categories=<mask>, rcode=, cached= , min_ttl= }
 function M.handle(raw, ctx)
    local q, err = wire.parse(raw)
    if not q or q.qr or #q.question ~= 1 then
@@ -94,6 +97,7 @@ function M.handle(raw, ctx)
    local profile = ctx.profile
    if profile then
       local d = policy.decide(profile, name)
+      info.categories = d.mask
       if d.action == "block" then
          info.action, info.reason, info.category = "block", d.reason, d.category
          info.rcode = profile.block_mode == "nxdomain" and R.NXDOMAIN or R.NOERROR
@@ -114,8 +118,8 @@ function M.handle(raw, ctx)
          info.rcode = R.NOERROR
          info.min_ttl = 300
          return wire.respond(q, { answers = answers }), info
-      elseif d.reason == "allowlist" then
-         info.reason = "allowlist"
+      elseif d.reason then
+         info.reason = d.reason
       end
    end
 
@@ -131,7 +135,7 @@ function M.handle(raw, ctx)
    -- CNAME cloaking: check every CNAME target in the answer chain
    if profile and info.reason ~= "allowlist" then
       for _, target in ipairs(wire.cname_targets(parsed)) do
-         local d = policy.decide(profile, target)
+         local d = policy.decide(profile, target, { cname = true })
          if d.action == "block" then
             info.action, info.reason, info.category = "block", "cname:" .. (d.reason or ""), d.category
             info.rcode = profile.block_mode == "nxdomain" and R.NXDOMAIN or R.NOERROR

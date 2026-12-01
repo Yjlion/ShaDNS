@@ -19,7 +19,12 @@ if c.method == "POST" then
    if action == "categories" then
       local slugs = {}
       for _, cat in ipairs(categories.list) do if request:data("cat_" .. cat.slug) then slugs[#slugs + 1] = cat.slug end end
+      local allow_slugs = {}
+      for _, cat in ipairs(categories.list) do if request:data("allowcat_" .. cat.slug) then allow_slugs[#allow_slugs + 1] = cat.slug end end
+      local mode = request:data("filter_mode") == "allowlist_only" and "allowlist_only" or "block"
       service.set_categories(p.id, slugs)
+      service.set_allow_categories(p.id, allow_slugs)
+      service.set_filter_mode(p.id, mode, request:data("essentials") and true or false)
       db.exec("UPDATE profiles SET safesearch=? WHERE id=?", request:data("safesearch") and 1 or 0, p.id)
       require("shadns.settings").bump()
       W.redirect(c, base .. "&tab=filtering", "Filtering updated.")
@@ -51,6 +56,8 @@ if c.method == "POST" then
 end
 
 local cats = service.categories_of(p.id)
+local allow_cats = service.allow_categories_of(p.id)
+local allow_only = p.filter_mode == "allowlist_only"
 local endpoints = W.endpoints(p)
 local engine_stats = require("shadns.filter.engine").stats()
 c.title = p.name
@@ -80,8 +87,23 @@ local function tablink(key, label) return '<a href="' .. base .. '&tab=' .. key 
 <?lsp elseif tab == "filtering" then ?>
   <form method="post" class="card">
     <?lsp=W.csrf(c)?><input type="hidden" name="action" value="categories">
-    <div class="row"><h2 style="margin:0">Block categories</h2><span class="spacer"></span><span class="hint"><?lsp=W.fmt_num(engine_stats.entries)?> domains loaded on this server</span></div>
-    <p class="sub">Matching domains and all of their subdomains are blocked.</p>
+    <h2>Filter mode</h2>
+    <div class="modes">
+      <label class="cat"><input type="radio" name="filter_mode" value="block"<?lsp=allow_only and "" or " checked"?><?lsp=can_edit and "" or " disabled"?>><span><strong>Block selected categories</strong><br><span class="d">Everything resolves except the denylist and the categories blocked below.</span></span></label>
+      <label class="cat"><input type="radio" name="filter_mode" value="allowlist_only"<?lsp=allow_only and " checked" or ""?><?lsp=can_edit and "" or " disabled"?>><span><strong>Allowlist only</strong><br><span class="d">Only the allowlist and the allowed categories resolve. Everything else is blocked.</span></span></label>
+    </div>
+    <div class="allowonly">
+      <h3 style="margin-top:20px">Allowed categories</h3>
+      <p class="sub">In allowlist-only mode, domains in these categories resolve in addition to the <a href="<?lsp=base?>&amp;tab=allow">allowlist</a>.</p>
+      <div class="cats">
+      <?lsp for _, cat in ipairs(categories.list) do ?>
+        <label class="cat"><input type="checkbox" name="allowcat_<?lsp=cat.slug?>"<?lsp=allow_cats[cat.slug] and " checked" or ""?><?lsp=can_edit and "" or " disabled"?>><span><strong><?lsp=W.e(cat.name)?></strong><br><span class="d"><?lsp=W.e(cat.desc)?></span></span></label>
+      <?lsp end ?>
+      </div>
+      <label class="cat" style="max-width:520px;margin-top:12px"><input type="checkbox" name="essentials"<?lsp=W.checked(p.essentials)?><?lsp=can_edit and "" or " disabled"?>><span><strong>Allow essentials</strong><br><span class="d">Connectivity and captive-portal checks, time servers, certificate status (OCSP/CRL) and OS updates, so devices don't report "no internet".</span></span></label>
+    </div>
+    <div class="row" style="margin-top:20px"><h2 style="margin:0">Block categories</h2><span class="spacer"></span><span class="hint"><?lsp=W.fmt_num(engine_stats.entries)?> domains loaded on this server</span></div>
+    <p class="sub">Matching domains and all of their subdomains are blocked. In allowlist-only mode these still apply, even to allowed categories.</p>
     <div class="cats">
     <?lsp for _, cat in ipairs(categories.list) do ?>
       <label class="cat"><input type="checkbox" name="cat_<?lsp=cat.slug?>"<?lsp=cats[cat.slug] and " checked" or ""?><?lsp=can_edit and "" or " disabled"?>><span><strong><?lsp=W.e(cat.name)?></strong><br><span class="d"><?lsp=W.e(cat.desc)?></span></span></label>
@@ -95,6 +117,7 @@ local function tablink(key, label) return '<a href="' .. base .. '&tab=' .. key 
   <div class="card">
     <h2><?lsp=tab == "allow" and "Allowlist" or "Denylist"?></h2>
     <p class="sub"><?lsp=tab == "allow" and "Always resolve these domains and their subdomains, even when a category would block them." or "Always block these domains and their subdomains."?></p>
+    <?lsp if tab == "allow" and allow_only then ?><p class="flash warn">This profile is in allowlist-only mode: only these domains, the allowed categories<?lsp=tonumber(p.essentials) ~= 0 and " and the essentials" or ""?> resolve. Sites often load from extra domains (CDNs, APIs, fonts). Find them in the <a href="/app/logs.lsp?profile=<?lsp=p.id?>&amp;action=not_allowed">query log, filtered to "Not on allowlist"</a>.</p><?lsp end ?>
     <?lsp if can_edit then ?>
     <form method="post"><?lsp=W.csrf(c)?><input type="hidden" name="action" value="add_rules"><input type="hidden" name="kind" value="<?lsp=tab?>">
       <label for="domains">Add domains (one per line)</label><textarea id="domains" name="domains" placeholder="example.com"></textarea>

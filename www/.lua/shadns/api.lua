@@ -47,8 +47,13 @@ local function profile_out(p)
    local cats = {}
    for s in pairs(service.categories_of(p.id)) do cats[#cats + 1] = s end
    table.sort(cats)
+   local allow = {}
+   for s in pairs(service.allow_categories_of(p.id)) do allow[#allow + 1] = s end
+   table.sort(allow)
    return { id = p.pid, name = p.name, block_mode = p.block_mode, logging = p.logging,
-      safesearch = tonumber(p.safesearch) == 1, categories = cats, updated_at = tonumber(p.updated_at) }
+      safesearch = tonumber(p.safesearch) == 1, categories = cats,
+      filter_mode = p.filter_mode or "block", essentials = tonumber(p.essentials) ~= 0,
+      allow_categories = allow, updated_at = tonumber(p.updated_at) }
 end
 
 function M.handler(_ENV, rel)
@@ -81,7 +86,22 @@ function M.handler(_ENV, rel)
       for _, s in ipairs(b.categories) do
          if not categories.valid(s) then return send(response, 400, { error = "unknown category " .. tostring(s) }) end
       end
+      if b.allow_categories ~= nil then
+         if type(b.allow_categories) ~= "table" then return send(response, 400, { error = "allow_categories must be an array" }) end
+         for _, s in ipairs(b.allow_categories) do
+            if not categories.valid(s) then return send(response, 400, { error = "unknown category " .. tostring(s) }) end
+         end
+      end
+      if b.filter_mode ~= nil and not service.FILTER_MODES[b.filter_mode] then
+         return send(response, 400, { error = "filter_mode must be \"block\" or \"allowlist_only\"" })
+      end
       service.set_categories(p.id, b.categories)
+      if b.allow_categories ~= nil then service.set_allow_categories(p.id, b.allow_categories) end
+      if b.filter_mode ~= nil or b.essentials ~= nil then
+         local ess = b.essentials
+         if ess == nil then ess = tonumber(p.essentials) ~= 0 end
+         service.set_filter_mode(p.id, b.filter_mode or p.filter_mode or "block", ess and true or false)
+      end
       return send(response, 200, profile_out(service.profile(p.id)))
    end
    if sub == "rules" and method == "GET" then
@@ -113,7 +133,7 @@ function M.handler(_ENV, rel)
    end
    if sub == "logs" and method == "GET" then
       local limit = math.max(1, math.min(1000, tonumber(request:data("limit")) or 100))
-      local rows = db.query("SELECT ts, qname, qtype, rcode, action, reason, client_ip, latency_ms FROM query_logs WHERE profile_id=? ORDER BY id DESC LIMIT ?", p.id, limit) or {}
+      local rows = db.query("SELECT ts, qname, qtype, rcode, action, reason, category, client_ip, latency_ms FROM query_logs WHERE profile_id=? ORDER BY id DESC LIMIT ?", p.id, limit) or {}
       for _, r in ipairs(rows) do
          r.ts, r.qtype, r.rcode, r.latency_ms = tonumber(r.ts), tonumber(r.qtype), tonumber(r.rcode), tonumber(r.latency_ms)
       end
