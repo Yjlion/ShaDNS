@@ -21,6 +21,8 @@ It is built on [Mako Server](https://makoserver.net) (Lua).
 | [![Profiles dashboard](screenshots/dashboard.png)](screenshots/dashboard.png) | [![Analytics](screenshots/analytics.png)](screenshots/analytics.png) |
 | **Profile filtering** | **Query log** |
 | [![Profile filtering](screenshots/profile-filtering.png)](screenshots/profile-filtering.png) | [![Query log](screenshots/logs.png)](screenshots/logs.png) |
+| **Allowlist-only profile** | **Branding** |
+| [![Allowlist-only profile](screenshots/profile-allowlist-only.png)](screenshots/profile-allowlist-only.png) | [![Branding](screenshots/admin-branding.png)](screenshots/admin-branding.png) |
 
 More in [screenshots/](screenshots/).
 
